@@ -30,6 +30,7 @@ export default function SignupPage() {
         return;
       }
 
+      window.dispatchEvent(new Event("auth-changed"));
       router.push("/");
       router.refresh();
     } catch {

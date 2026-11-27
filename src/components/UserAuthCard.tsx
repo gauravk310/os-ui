@@ -24,14 +24,22 @@ export function UserAuthCard() {
       }
     }
     loadSession();
+
+    const handleAuthChanged = () => {
+      loadSession();
+    };
+    window.addEventListener("auth-changed", handleAuthChanged);
+
     return () => {
       active = false;
+      window.removeEventListener("auth-changed", handleAuthChanged);
     };
   }, []);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    window.dispatchEvent(new Event("auth-changed"));
   }
 
   if (loading) {

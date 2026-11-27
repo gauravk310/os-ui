@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import Swal from "sweetalert2";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -28,6 +29,15 @@ export default function LoginPage() {
         setError(data.error ?? "Login failed");
         return;
       }
+
+      window.dispatchEvent(new Event("auth-changed"));
+      await Swal.fire({
+        icon: "success",
+        title: "Logged in!",
+        text: "You have signed in successfully.",
+        confirmButtonText: "Continue",
+        confirmButtonColor: "#0f172a",
+      });
 
       router.push("/");
       router.refresh();
