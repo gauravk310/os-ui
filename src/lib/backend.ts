@@ -1,0 +1,62 @@
+export interface HelloResponse {
+  message: string;
+}
+
+export type UserRole = "superadmin" | "organizer" | "host" | "player";
+
+export interface UserPublic {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserPublic;
+}
+
+export interface BackendResult {
+  ok: boolean;
+  data?: HelloResponse;
+  error?: string;
+  endpoint: string;
+}
+
+export function getBackendUrl(): string {
+  return (process.env.BACKEND_URI ?? "http://localhost:3000").replace(/\/+$/, "");
+}
+
+export async function fetchHello(): Promise<BackendResult> {
+  const endpoint = `${getBackendUrl()}/hello`;
+
+  try {
+    const res = await fetch(endpoint, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `os-be responded with HTTP ${res.status}`,
+        endpoint,
+      };
+    }
+
+    const data = (await res.json()) as HelloResponse;
+    return {
+      ok: true,
+      data,
+      endpoint,
+    };
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to reach os-be server";
+    return {
+      ok: false,
+      error: message,
+      endpoint,
+    };
+  }
+}
