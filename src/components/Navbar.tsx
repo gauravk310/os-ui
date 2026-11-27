@@ -78,12 +78,37 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <nav className="flex h-16 w-full items-center justify-between px-6">
-        <Link
-          href="/"
-          className="text-xl font-bold tracking-tight text-slate-900 transition-opacity hover:opacity-80"
-        >
-          OS
-        </Link>
+        <div className="flex items-center gap-6">
+          <Link
+            href="/"
+            className="text-xl font-bold tracking-tight text-slate-900 transition-opacity hover:opacity-80"
+          >
+            OS
+          </Link>
+
+          <div className="flex items-center gap-1">
+            <Link
+              href="/"
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                pathname === "/"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              Hosts
+            </Link>
+            <Link
+              href="/lobby"
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                pathname === "/lobby"
+                  ? "bg-slate-900 text-white"
+                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              }`}
+            >
+              Lobby
+            </Link>
+          </div>
+        </div>
 
         <div className="flex items-center gap-3">
           {loading ? (
