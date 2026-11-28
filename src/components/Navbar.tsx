@@ -16,7 +16,9 @@ export function Navbar() {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const isLoginPage =
-    pathname === "/login" || pathname === "/organizer-signup";
+    pathname === "/login" ||
+    pathname === "/organizer-signup" ||
+    pathname.startsWith("/join/");
 
   useEffect(() => {
     let active = true;

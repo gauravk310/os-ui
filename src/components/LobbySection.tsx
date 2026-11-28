@@ -228,13 +228,26 @@ export function LobbySection() {
       setLobbies((prev) => [data.lobby, ...prev]);
       setModalOpen(false);
 
-      await Swal.fire({
+      const joinUrl = `${window.location.origin}/join/${data.lobby.id}`;
+      const result = await Swal.fire({
         icon: "success",
         title: "Lobby created!",
-        text: `${data.lobby.name} has been saved.`,
-        confirmButtonText: "OK",
+        text: `${data.lobby.name} is ready. Share the registration link with players:`,
+        input: "text",
+        inputValue: joinUrl,
+        inputAttributes: { readonly: "true" },
+        showCancelButton: true,
+        confirmButtonText: "Copy Link",
+        cancelButtonText: "Done",
         confirmButtonColor: "#2563eb",
       });
+      if (result.isConfirmed) {
+        try {
+          await navigator.clipboard.writeText(joinUrl);
+        } catch {
+          // Ignore clipboard errors
+        }
+      }
     } catch {
       setError("Network error. Please try again.");
     } finally {

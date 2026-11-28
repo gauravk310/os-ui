@@ -9,6 +9,7 @@ import type {
   LobbyMode,
   LobbyPublic,
   PrizePoolEntry,
+  SlotStatus,
   TeamEntry,
 } from "@/lib/backend";
 import { formatGameMode } from "@/components/LobbySection";
@@ -69,10 +70,14 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [receiptModal, setReceiptModal] = useState<{
     teamName: string;
+    slotNumber: number;
+    slotStatus: SlotStatus;
     url: string | null;
     loading: boolean;
     error: string | null;
   } | null>(null);
+  const [confirmingBooking, setConfirmingBooking] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -274,13 +279,25 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
     setPaymentProofPreview(URL.createObjectURL(file));
   }
 
-  async function handleViewProof(
-    nameOfTeam: string,
-    storedPath?: string | null
-  ) {
+  async function handleCopyJoinLink() {
+    if (!lobby || typeof window === "undefined") return;
+    const url = `${window.location.origin}/join/${lobby.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // Fallback ignored
+    }
+  }
+
+  async function handleViewProof(team: TeamEntry) {
+    const storedPath = team.paymentProofFileURL;
     if (!storedPath) {
       setReceiptModal({
-        teamName: nameOfTeam,
+        teamName: team.teamName,
+        slotNumber: team.slotNumber,
+        slotStatus: team.slotStatus,
         url: null,
         loading: false,
         error: "No payment proof uploaded yet.",
@@ -289,7 +306,9 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
     }
 
     setReceiptModal({
-      teamName: nameOfTeam,
+      teamName: team.teamName,
+      slotNumber: team.slotNumber,
+      slotStatus: team.slotStatus,
       url: null,
       loading: true,
       error: null,
@@ -305,7 +324,9 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
         const data = await res.json();
         if (!res.ok || !data.url) {
           setReceiptModal({
-            teamName: nameOfTeam,
+            teamName: team.teamName,
+            slotNumber: team.slotNumber,
+            slotStatus: team.slotStatus,
             url: null,
             loading: false,
             error: data.error ?? "Failed to generate signed image URL.",
@@ -316,18 +337,45 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
       }
 
       setReceiptModal({
-        teamName: nameOfTeam,
+        teamName: team.teamName,
+        slotNumber: team.slotNumber,
+        slotStatus: team.slotStatus,
         url: imageUrl,
         loading: false,
         error: null,
       });
     } catch {
       setReceiptModal({
-        teamName: nameOfTeam,
+        teamName: team.teamName,
+        slotNumber: team.slotNumber,
+        slotStatus: team.slotStatus,
         url: null,
         loading: false,
         error: "Failed to load payment receipt.",
       });
+    }
+  }
+
+  async function handleConfirmBooking(slotNum: number) {
+    if (!lobby) return;
+    setConfirmingBooking(true);
+    const updatedTeams = lobby.teams.map((t) =>
+      t.slotNumber === slotNum ? { ...t, slotStatus: "BOOKED" as const } : t
+    );
+
+    try {
+      const res = await fetch(`/api/lobbies/${lobby.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ teams: updatedTeams }),
+      });
+      const data = await res.json();
+      if (res.ok && data.lobby) {
+        setLobby(data.lobby);
+        setReceiptModal(null);
+      }
+    } finally {
+      setConfirmingBooking(false);
     }
   }
 
@@ -686,6 +734,31 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
           </div>
         </dl>
 
+        {/* Public Registration Link */}
+        <div className="mt-6 border-t border-slate-100 pt-5">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Player Registration Link
+          </h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Share this link with players so they can fill their team details and
+            upload their payment receipt.
+          </p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <code className="flex-1 truncate rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs text-slate-700">
+              {typeof window !== "undefined"
+                ? `${window.location.origin}/join/${lobby.id}`
+                : `/join/${lobby.id}`}
+            </code>
+            <button
+              type="button"
+              onClick={handleCopyJoinLink}
+              className="cursor-pointer rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-700"
+            >
+              {copiedLink ? "Copied!" : "Copy Link"}
+            </button>
+          </div>
+        </div>
+
         {/* Prize Pool Distribution */}
         <div className="mt-6 border-t border-slate-100 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -909,12 +982,7 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
                               type="button"
                               onTouchStart={(e) => e.stopPropagation()}
                               onMouseDown={(e) => e.stopPropagation()}
-                              onClick={() =>
-                                handleViewProof(
-                                  team.teamName,
-                                  team.paymentProofFileURL
-                                )
-                              }
+                              onClick={() => handleViewProof(team)}
                               className={`inline-flex cursor-pointer items-center rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors sm:px-3 sm:text-xs ${
                                 team.slotStatus === "BOOKED"
                                   ? "border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600"
@@ -1438,7 +1506,17 @@ export function LobbyDetailSection({ lobbyId }: { lobbyId: string }) {
               ) : null}
             </div>
 
-            <div className="mt-4 flex justify-end">
+            <div className="mt-4 flex items-center justify-end gap-2">
+              {receiptModal.slotStatus !== "BOOKED" && (
+                <button
+                  type="button"
+                  disabled={confirmingBooking}
+                  onClick={() => handleConfirmBooking(receiptModal.slotNumber)}
+                  className="cursor-pointer rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-600 disabled:opacity-50"
+                >
+                  {confirmingBooking ? "Confirming..." : "Mark Booked"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setReceiptModal(null)}
