@@ -88,23 +88,31 @@ export function Navbar() {
       <nav className="flex h-16 w-full items-center justify-between px-6">
         <div className="flex items-center gap-6">
           <Link
-            href={user ? "/" : "/login"}
+            href={
+              !user
+                ? "/login"
+                : user.role === "organizer" || user.role === "superadmin"
+                  ? "/"
+                  : "/lobby"
+            }
             className="text-xl font-bold tracking-tight text-slate-900 transition-opacity hover:opacity-80"
           >
             OS
           </Link>
 
           <div className="flex items-center gap-1">
-            <Link
-              href="/"
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                pathname === "/"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              Hosts
-            </Link>
+            {(user?.role === "organizer" || user?.role === "superadmin") && (
+              <Link
+                href="/"
+                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                  pathname === "/"
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                Hosts
+              </Link>
+            )}
             <Link
               href="/lobby"
               className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${

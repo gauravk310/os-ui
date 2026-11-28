@@ -180,22 +180,22 @@ export function HostsSection() {
   useEffect(() => {
     if (!authLoading && !user) {
       router.replace("/login");
+    } else if (
+      !authLoading &&
+      user &&
+      user.role !== "organizer" &&
+      user.role !== "superadmin"
+    ) {
+      router.replace("/lobby");
     }
   }, [authLoading, user, router]);
 
-  if (authLoading || !user) {
+  if (
+    authLoading ||
+    !user ||
+    (user.role !== "organizer" && user.role !== "superadmin")
+  ) {
     return null;
-  }
-
-  if (user.role !== "organizer" && user.role !== "superadmin") {
-    return (
-      <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <p className="text-sm font-medium text-slate-900">Access restricted</p>
-        <p className="mt-1 text-sm text-slate-500">
-          You don&apos;t have permission to manage hosts.
-        </p>
-      </div>
-    );
   }
 
   return (

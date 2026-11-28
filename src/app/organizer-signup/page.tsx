@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { EmailInput } from "@/components/originkit/Inputs/emailInput";
@@ -10,7 +9,6 @@ import { PasswordInput } from "@/components/originkit/Inputs/passwordInput";
 import PhoneInput, { isValidTenDigitPhone } from "@/components/PhoneInput";
 
 export default function OrganizerSignupPage() {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [countryCode, setCountryCode] = useState("+91");
@@ -75,8 +73,7 @@ export default function OrganizerSignupPage() {
         confirmButtonColor: "#2563eb",
       });
 
-      router.push("/");
-      router.refresh();
+      window.location.assign("/");
     } catch {
       setError("Network error. Please try again.");
     } finally {

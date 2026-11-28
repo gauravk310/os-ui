@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import Swal from "sweetalert2";
 import { EmailInput } from "@/components/originkit/Inputs/emailInput";
 import { PasswordInput } from "@/components/originkit/Inputs/passwordInput";
 
 export default function LoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -49,16 +46,11 @@ export default function LoginPage() {
       }
 
       window.dispatchEvent(new Event("auth-changed"));
-      await Swal.fire({
-        icon: "success",
-        title: "Logged in!",
-        text: "You have signed in successfully.",
-        confirmButtonText: "Continue",
-        confirmButtonColor: "#2563eb",
-      });
-
-      router.push("/");
-      router.refresh();
+      const destination =
+        data.user?.role === "organizer" || data.user?.role === "superadmin"
+          ? "/"
+          : "/lobby";
+      window.location.assign(destination);
     } catch {
       setError("Network error. Please try again.");
     } finally {

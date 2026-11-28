@@ -1,16 +1,22 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import { LobbySection } from "@/components/LobbySection";
 
-export default async function LobbyPage() {
+async function ProtectedLobby() {
   const cookieStore = await cookies();
   if (!cookieStore.get("auth_token")?.value) {
     redirect("/login");
   }
+  return <LobbySection />;
+}
 
+export default function LobbyPage() {
   return (
     <main className="flex flex-1 flex-col bg-slate-50 px-6 py-10 font-sans">
-      <LobbySection />
+      <Suspense fallback={null}>
+        <ProtectedLobby />
+      </Suspense>
     </main>
   );
 }
