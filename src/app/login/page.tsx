@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 import { EmailInput } from "@/components/originkit/Inputs/emailInput";
@@ -73,19 +74,16 @@ export default function LoginPage() {
           href={isAuthenticated ? "/" : "/login"}
           className="flex items-center gap-3 transition-opacity hover:opacity-85"
         >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-sm">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="h-5 w-5"
-            >
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-            </svg>
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+            <Image
+              src="/logo.png"
+              alt="OS"
+              width={32}
+              height={32}
+              className="object-contain"
+              style={{ width: "auto", height: "28px" }}
+              priority
+            />
           </div>
           <div>
             <p className="text-base font-bold leading-tight tracking-tight text-slate-900">

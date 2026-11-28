@@ -20,6 +20,40 @@ export interface OrganizationPublic {
   instagram?: string | null;
 }
 
+export type LobbyMode = "solo" | "duo" | "trio" | "squad";
+export type GameMode = "BATTEL_ROYAL" | "CS_MODE";
+export type SlotStatus = "OPEN" | "PROCCESSING" | "BOOKED";
+export type PaymentStatus = "PENDING" | "COMPLETED";
+
+export interface PrizePoolEntry {
+  position: number;
+  price: number;
+}
+
+export interface TeamEntry {
+  teamName: string;
+  slotNumber: number;
+  noOfPlayers: number;
+  slotStatus: SlotStatus;
+  paymentStatus: PaymentStatus;
+  paymentProoFileURL?: string | null;
+  teammates: string[];
+}
+
+export interface LobbyPublic {
+  id: string;
+  name: string;
+  lobbyMode: LobbyMode;
+  gameMode: GameMode;
+  entryFee: number;
+  noOfMatches: number;
+  noOfSlots: number;
+  startTime: string;
+  idpTime: string;
+  pricePoolDistribution: PrizePoolEntry[];
+  teams: TeamEntry[];
+}
+
 export interface AuthResponse {
   token: string;
   user: UserPublic;

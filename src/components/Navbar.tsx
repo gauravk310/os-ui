@@ -1,12 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { UserPublic } from "@/lib/backend";
 
 export function Navbar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [user, setUser] = useState<UserPublic | null>(null);
   const [loading, setLoading] = useState(true);
@@ -83,10 +85,19 @@ export function Navbar() {
     return null;
   }
 
+  const initials = user?.name
+    ? user.name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() ?? "")
+        .join("")
+    : "U";
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-      <nav className="flex h-16 w-full items-center justify-between px-6">
-        <div className="flex items-center gap-6">
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      <nav className="flex h-16 w-full items-center justify-between px-6 sm:px-8">
+        <div className="flex h-full items-center gap-8">
           <Link
             href={
               !user
@@ -95,40 +106,76 @@ export function Navbar() {
                   ? "/"
                   : "/lobby"
             }
-            className="text-xl font-bold tracking-tight text-slate-900 transition-opacity hover:opacity-80"
+            className="flex items-center gap-2 transition-opacity hover:opacity-85"
           >
-            OS
+            <Image
+              src="/logo.png"
+              alt="OS"
+              width={40}
+              height={40}
+              className="object-contain"
+              style={{ width: "auto", height: "36px" }}
+              priority
+            />
           </Link>
 
-          <div className="flex items-center gap-1">
+          <div className="flex h-full items-center gap-6">
             {(user?.role === "organizer" || user?.role === "superadmin") && (
               <Link
                 href="/"
-                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                className={`inline-flex h-full items-center border-b-2 text-sm transition-colors ${
                   pathname === "/"
-                    ? "bg-slate-900 text-white"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    ? "border-blue-600 font-semibold text-blue-600"
+                    : "border-transparent font-medium text-slate-500 hover:text-slate-900"
                 }`}
               >
                 Hosts
               </Link>
             )}
-            <Link
-              href="/lobby"
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                pathname === "/lobby"
-                  ? "bg-slate-900 text-white"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              }`}
-            >
-              Lobby
-            </Link>
+            {user && user.role !== "organizer" && (
+              <>
+                <Link
+                  href="/lobby"
+                  className={`inline-flex h-full items-center border-b-2 text-sm transition-colors ${
+                    pathname === "/lobby"
+                      ? "border-blue-600 font-semibold text-blue-600"
+                      : "border-transparent font-medium text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  Lobby
+                </Link>
+                {pathname.startsWith("/lobby/") && (
+                  <>
+                    <Link
+                      href={`${pathname}?tab=details`}
+                      className={`inline-flex h-full items-center border-b-2 text-sm transition-colors ${
+                        searchParams.get("tab") !== "teams"
+                          ? "border-blue-600 font-semibold text-blue-600"
+                          : "border-transparent font-medium text-slate-500 hover:text-slate-900"
+                      }`}
+                    >
+                      Details
+                    </Link>
+                    <Link
+                      href={`${pathname}?tab=teams`}
+                      className={`inline-flex h-full items-center border-b-2 text-sm transition-colors ${
+                        searchParams.get("tab") === "teams"
+                          ? "border-blue-600 font-semibold text-blue-600"
+                          : "border-transparent font-medium text-slate-500 hover:text-slate-900"
+                      }`}
+                    >
+                      Teams
+                    </Link>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           {loading ? (
-            <div className="h-9 w-9 animate-pulse rounded-full bg-slate-200" />
+            <div className="h-9 w-28 animate-pulse rounded-xl bg-slate-200" />
           ) : user ? (
             <div className="relative" ref={menuRef}>
               <button
@@ -136,20 +183,25 @@ export function Navbar() {
                 onClick={() => setMenuOpen((prev) => !prev)}
                 aria-label="Open profile menu"
                 aria-expanded={menuOpen}
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-900/15"
+                className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-slate-700 shadow-xs transition-colors hover:border-slate-300 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/15"
               >
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-600">
+                  {initials}
+                </span>
+                <span className="hidden text-xs font-semibold text-slate-800 sm:inline">
+                  {user.name || user.email}
+                </span>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="1.8"
+                  strokeWidth="2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
-                  className="h-5 w-5"
+                  className="h-3.5 w-3.5 text-slate-400"
                 >
-                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-                  <circle cx="12" cy="7" r="4" />
+                  <path d="m6 9 6 6 6-6" />
                 </svg>
               </button>
 

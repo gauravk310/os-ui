@@ -13,7 +13,7 @@ async function ProtectedLobby() {
 
 export default function LobbyPage() {
   return (
-    <main className="flex flex-1 flex-col bg-slate-50 px-6 py-10 font-sans">
+    <main className="flex flex-1 flex-col bg-slate-50 px-6 py-6 font-sans sm:px-8">
       <Suspense fallback={null}>
         <ProtectedLobby />
       </Suspense>
