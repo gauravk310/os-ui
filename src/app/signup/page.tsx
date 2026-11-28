@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { EmailInput } from "@/components/originkit/Inputs/emailInput";
+import { Input } from "@/components/originkit/Inputs/input";
+import { PasswordInput } from "@/components/originkit/Inputs/passwordInput";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -56,69 +59,41 @@ export default function SignupPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Name
-            </label>
-            <input
-              id="name"
-              type="text"
-              required
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Jane Doe"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-            />
-          </div>
+        <form onSubmit={handleSubmit} className="mt-5 space-y-3">
+          <Input
+            id="name"
+            label="Name"
+            required
+            autoComplete="name"
+            value={name}
+            onChange={setName}
+            colors={{ focus: "#2563eb" }}
+          />
 
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-            />
-          </div>
+          <EmailInput
+            id="email"
+            label="Email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={setEmail}
+            colors={{ focus: "#2563eb" }}
+          />
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={6}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="At least 6 characters"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-            />
-          </div>
+          <PasswordInput
+            id="password"
+            label="Password"
+            required
+            autoComplete="new-password"
+            value={password}
+            onChange={setPassword}
+            colors={{ focus: "#2563eb" }}
+          />
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-slate-700 disabled:opacity-50"
+            className="mt-2 w-full rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
           >
             {loading ? "Creating account..." : "Sign up"}
           </button>

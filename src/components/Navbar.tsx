@@ -13,6 +13,9 @@ export function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
+  const isLoginPage =
+    pathname === "/login" || pathname === "/organizer-signup";
+
   useEffect(() => {
     let active = true;
 
@@ -72,7 +75,12 @@ export function Navbar() {
     setUser(null);
     setMenuOpen(false);
     window.dispatchEvent(new Event("auth-changed"));
+    router.push("/login");
     router.refresh();
+  }
+
+  if (isLoginPage) {
+    return null;
   }
 
   return (
@@ -80,7 +88,7 @@ export function Navbar() {
       <nav className="flex h-16 w-full items-center justify-between px-6">
         <div className="flex items-center gap-6">
           <Link
-            href="/"
+            href={user ? "/" : "/login"}
             className="text-xl font-bold tracking-tight text-slate-900 transition-opacity hover:opacity-80"
           >
             OS

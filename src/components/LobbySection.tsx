@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import Swal from "sweetalert2";
+import { Input } from "@/components/originkit/Inputs/input";
 import type { UserPublic } from "@/lib/backend";
 
 type TeamFormat = "solo" | "duo" | "trio" | "squad";
@@ -22,6 +24,7 @@ const TEAM_FORMATS: TeamFormat[] = ["solo", "duo", "trio", "squad"];
 const LOBBY_MODES: LobbyMode[] = ["Battle Royal", "CS Mode"];
 
 export function LobbySection() {
+  const router = useRouter();
   const [user, setUser] = useState<UserPublic | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [lobbies, setLobbies] = useState<LobbyItem[]>([]);
@@ -162,6 +165,12 @@ export function LobbySection() {
     }
   }
 
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
+
   if (authLoading) {
     return (
       <div className="mx-auto w-full max-w-5xl p-8 text-center text-sm text-slate-500">
@@ -171,13 +180,7 @@ export function LobbySection() {
   }
 
   if (!user) {
-    return (
-      <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <p className="text-sm text-slate-600">
-          Please log in to view lobbies.
-        </p>
-      </div>
-    );
+    return null;
   }
 
   return (
@@ -322,102 +325,59 @@ export function LobbySection() {
               </div>
             )}
 
-            <form onSubmit={handleSave} className="mt-5 space-y-4">
-              <div>
-                <label
-                  htmlFor="lobby-name"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Name
-                </label>
-                <input
-                  id="lobby-name"
-                  type="text"
+            <form onSubmit={handleSave} className="mt-4 space-y-3">
+              <Input
+                id="lobby-name"
+                label="Name"
+                required
+                value={name}
+                onChange={setName}
+                colors={{ focus: "#2563eb" }}
+              />
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  id="lobby-shift"
+                  label="Shift"
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter lobby name"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  value={shift}
+                  onChange={setShift}
+                  colors={{ focus: "#2563eb" }}
+                />
+
+                <Input
+                  id="lobby-time"
+                  label="Time"
+                  type="time"
+                  required
+                  value={time}
+                  onChange={setTime}
+                  colors={{ focus: "#2563eb" }}
                 />
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="lobby-shift"
-                    className="block text-sm font-medium text-slate-700"
-                  >
-                    Shift
-                  </label>
-                  <input
-                    id="lobby-shift"
-                    type="text"
-                    required
-                    value={shift}
-                    onChange={(e) => setShift(e.target.value)}
-                    placeholder="e.g. Evening"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-                  />
-                </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  id="lobby-price"
+                  label="Price"
+                  type="number"
+                  inputMode="decimal"
+                  required
+                  value={price}
+                  onChange={setPrice}
+                  colors={{ focus: "#2563eb" }}
+                />
 
-                <div>
-                  <label
-                    htmlFor="lobby-time"
-                    className="block text-sm font-medium text-slate-700"
-                  >
-                    Time
-                  </label>
-                  <input
-                    id="lobby-time"
-                    type="time"
-                    required
-                    value={time}
-                    onChange={(e) => setTime(e.target.value)}
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="lobby-price"
-                    className="block text-sm font-medium text-slate-700"
-                  >
-                    Price
-                  </label>
-                  <input
-                    id="lobby-price"
-                    type="number"
-                    required
-                    min="0"
-                    step="any"
-                    value={price}
-                    onChange={(e) => setPrice(e.target.value)}
-                    placeholder="0"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="lobby-matches"
-                    className="block text-sm font-medium text-slate-700"
-                  >
-                    No. of Matches
-                  </label>
-                  <input
-                    id="lobby-matches"
-                    type="number"
-                    required
-                    min="1"
-                    step="1"
-                    value={noOfMatches}
-                    onChange={(e) => setNoOfMatches(e.target.value)}
-                    placeholder="1"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-                  />
-                </div>
+                <Input
+                  id="lobby-matches"
+                  label="No. of Matches"
+                  type="number"
+                  inputMode="numeric"
+                  required
+                  value={noOfMatches}
+                  onChange={setNoOfMatches}
+                  colors={{ focus: "#2563eb" }}
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -1,8 +1,13 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import Swal from "sweetalert2";
-import type { UserPublic } from "@/lib/backend";
+import { EmailInput } from "@/components/originkit/Inputs/emailInput";
+import { Input } from "@/components/originkit/Inputs/input";
+import { PasswordInput } from "@/components/originkit/Inputs/passwordInput";
+import PhoneInput, { isValidTenDigitPhone } from "@/components/PhoneInput";
+import type { OrganizationPublic, UserPublic } from "@/lib/backend";
 
 interface HostItem {
   id: string;
@@ -14,18 +19,35 @@ interface HostItem {
 }
 
 export function HostsSection() {
+  const router = useRouter();
   const [user, setUser] = useState<UserPublic | null>(null);
+  const [organization, setOrganization] = useState<OrganizationPublic | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [hosts, setHosts] = useState<HostItem[]>([]);
   const [hostsLoading, setHostsLoading] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState("");
+  const [countryCode, setCountryCode] = useState("+91");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  async function fetchOrganization() {
+    try {
+      const res = await fetch("/api/organization/me", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        setOrganization(data.organization ?? null);
+      } else {
+        setOrganization(null);
+      }
+    } catch {
+      setOrganization(null);
+    }
+  }
 
   async function fetchHosts() {
     setHostsLoading(true);
@@ -59,17 +81,21 @@ export function HostsSection() {
               currentUser.role === "superadmin")
           ) {
             fetchHosts();
+            fetchOrganization();
           } else {
             setHosts([]);
+            setOrganization(null);
           }
         } else {
           setUser(null);
           setHosts([]);
+          setOrganization(null);
         }
       } catch {
         if (active) {
           setUser(null);
           setHosts([]);
+          setOrganization(null);
         }
       } finally {
         if (active) setAuthLoading(false);
@@ -103,6 +129,7 @@ export function HostsSection() {
   function openModal() {
     setError(null);
     setName("");
+    setCountryCode("+91");
     setPhone("");
     setEmail("");
     setPassword("");
@@ -112,13 +139,19 @@ export function HostsSection() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (!isValidTenDigitPhone(phone)) {
+      setError("Please enter a valid 10-digit phone number.");
+      return;
+    }
+
     setSaving(true);
 
     try {
       const res = await fetch("/api/hosts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, phone, email, password }),
+        body: JSON.stringify({ name, phone: `${countryCode}${phone}`, email, password }),
       });
 
       const data = await res.json();
@@ -144,49 +177,124 @@ export function HostsSection() {
     }
   }
 
-  if (authLoading) {
+  useEffect(() => {
+    if (!authLoading && !user) {
+      router.replace("/login");
+    }
+  }, [authLoading, user, router]);
+
+  if (authLoading || !user) {
     return null;
   }
 
-  if (!user || (user.role !== "organizer" && user.role !== "superadmin")) {
-    return null;
+  if (user.role !== "organizer" && user.role !== "superadmin") {
+    return (
+      <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <p className="text-sm font-medium text-slate-900">Access restricted</p>
+        <p className="mt-1 text-sm text-slate-500">
+          You don&apos;t have permission to manage hosts.
+        </p>
+      </div>
+    );
   }
 
   return (
-    <section className="mx-auto w-full max-w-5xl">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Hosts
-          </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Create and manage hosts for your events.
-          </p>
-        </div>
+    <section className="mx-auto w-full max-w-5xl space-y-8">
+      {/* Simple Organization Landing Card */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            {organization?.logoURL ? (
+              <img
+                src={organization.logoURL}
+                alt={organization.name}
+                className="h-14 w-14 rounded-2xl border border-slate-200 object-cover"
+              />
+            ) : (
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-600 text-xl font-bold text-white shadow-xs">
+                {(organization?.name || user.name || "O").charAt(0).toUpperCase()}
+              </div>
+            )}
 
-        <button
-          type="button"
-          onClick={openModal}
-          className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-5 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-slate-700"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="h-4 w-4"
-          >
-            <path d="M5 12h14" />
-            <path d="M12 5v14" />
-          </svg>
-          Add Host
-        </button>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+                  {organization?.name || "Organization"}
+                </h1>
+                <span className="inline-flex items-center rounded-md bg-blue-50 px-2 py-0.5 text-xs font-medium capitalize text-blue-600">
+                  {user.role}
+                </span>
+              </div>
+
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-500">
+                <span>Managed by {user.name}</span>
+                {organization?.instagram && (
+                  <span className="inline-flex items-center gap-1 text-slate-600">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                    >
+                      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                    </svg>
+                    {organization.instagram}
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-center">
+              <p className="text-xs font-medium text-slate-500">Hosts</p>
+              <p className="text-lg font-bold text-slate-900">{hosts.length}</p>
+            </div>
+
+            <button
+              type="button"
+              onClick={openModal}
+              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-blue-700"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+              >
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+              Add Host
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div className="mt-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      {/* Hosts Section */}
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+              Hosts
+            </h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              Create and manage hosts for your organization.
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         {hostsLoading ? (
           <div className="p-8 text-center text-sm text-slate-500">
             Loading hosts...
@@ -235,6 +343,7 @@ export function HostsSection() {
             </table>
           </div>
         )}
+        </div>
       </div>
 
       {modalOpen && (
@@ -278,24 +387,15 @@ export function HostsSection() {
               </div>
             )}
 
-            <form onSubmit={handleSave} className="mt-5 space-y-4">
-              <div>
-                <label
-                  htmlFor="host-name"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Name
-                </label>
-                <input
-                  id="host-name"
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter host name"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-                />
-              </div>
+            <form onSubmit={handleSave} className="mt-4 space-y-3">
+              <Input
+                id="host-name"
+                label="Name"
+                required
+                value={name}
+                onChange={setName}
+                colors={{ focus: "#2563eb" }}
+              />
 
               <div>
                 <label
@@ -304,53 +404,34 @@ export function HostsSection() {
                 >
                   Phone
                 </label>
-                <input
+                <PhoneInput
                   id="host-phone"
-                  type="tel"
-                  required
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Enter phone number"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
+                  countryCode={countryCode}
+                  onCountryCodeChange={setCountryCode}
+                  phoneNumber={phone}
+                  onPhoneNumberChange={setPhone}
+                  variant="bordered"
                 />
               </div>
 
-              <div>
-                <label
-                  htmlFor="host-email"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Email
-                </label>
-                <input
-                  id="host-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="host@example.com"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-                />
-              </div>
+              <EmailInput
+                id="host-email"
+                label="Email"
+                required
+                value={email}
+                onChange={setEmail}
+                colors={{ focus: "#2563eb" }}
+              />
 
-              <div>
-                <label
-                  htmlFor="host-password"
-                  className="block text-sm font-medium text-slate-700"
-                >
-                  Password
-                </label>
-                <input
-                  id="host-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-slate-900"
-                />
-              </div>
+              <PasswordInput
+                id="host-password"
+                label="Password"
+                required
+                autoComplete="new-password"
+                value={password}
+                onChange={setPassword}
+                colors={{ focus: "#2563eb" }}
+              />
 
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button

@@ -10,6 +10,14 @@ export interface UserPublic {
   email: string;
   phone?: string | null;
   role: UserRole;
+  organizationId?: string | null;
+}
+
+export interface OrganizationPublic {
+  id: string;
+  name: string;
+  logoURL?: string | null;
+  instagram?: string | null;
 }
 
 export interface AuthResponse {
