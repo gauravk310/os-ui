@@ -23,7 +23,6 @@ export interface OrganizationPublic {
 export type LobbyMode = "solo" | "duo" | "trio" | "squad";
 export type GameMode = "BATTEL_ROYAL" | "CS_MODE";
 export type SlotStatus = "OPEN" | "PROCCESSING" | "BOOKED";
-export type PaymentStatus = "PENDING" | "COMPLETED";
 
 export interface PrizePoolEntry {
   position: number;
@@ -35,8 +34,7 @@ export interface TeamEntry {
   slotNumber: number;
   noOfPlayers: number;
   slotStatus: SlotStatus;
-  paymentStatus: PaymentStatus;
-  paymentProoFileURL?: string | null;
+  paymentProofFileURL?: string | null;
   teammates: string[];
 }
 

@@ -49,7 +49,7 @@ export function Navbar() {
       active = false;
       window.removeEventListener("auth-changed", handleAuthChanged);
     };
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -81,6 +81,14 @@ export function Navbar() {
     router.refresh();
   }
 
+  function handleMobileCreateLobby() {
+    if (pathname === "/lobby") {
+      window.dispatchEvent(new CustomEvent("open-new-lobby"));
+    } else {
+      router.push("/lobby?new=1");
+    }
+  }
+
   if (isLoginPage) {
     return null;
   }
@@ -94,7 +102,12 @@ export function Navbar() {
         .join("")
     : "U";
 
+  const isHostView = Boolean(user && user.role !== "organizer");
+  const isLobbyDetail = pathname.startsWith("/lobby/");
+  const isTeamsTab = searchParams.get("tab") === "teams";
+
   return (
+    <>
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
       <nav className="flex h-16 w-full items-center justify-between px-6 sm:px-8">
         <div className="flex h-full items-center gap-8">
@@ -136,7 +149,7 @@ export function Navbar() {
               <>
                 <Link
                   href="/lobby"
-                  className={`inline-flex h-full items-center border-b-2 text-sm transition-colors ${
+                  className={`hidden h-full items-center border-b-2 text-sm transition-colors md:inline-flex ${
                     pathname === "/lobby"
                       ? "border-blue-600 font-semibold text-blue-600"
                       : "border-transparent font-medium text-slate-500 hover:text-slate-900"
@@ -148,7 +161,7 @@ export function Navbar() {
                   <>
                     <Link
                       href={`${pathname}?tab=details`}
-                      className={`inline-flex h-full items-center border-b-2 text-sm transition-colors ${
+                      className={`hidden h-full items-center border-b-2 text-sm transition-colors md:inline-flex ${
                         searchParams.get("tab") !== "teams"
                           ? "border-blue-600 font-semibold text-blue-600"
                           : "border-transparent font-medium text-slate-500 hover:text-slate-900"
@@ -158,7 +171,7 @@ export function Navbar() {
                     </Link>
                     <Link
                       href={`${pathname}?tab=teams`}
-                      className={`inline-flex h-full items-center border-b-2 text-sm transition-colors ${
+                      className={`hidden h-full items-center border-b-2 text-sm transition-colors md:inline-flex ${
                         searchParams.get("tab") === "teams"
                           ? "border-blue-600 font-semibold text-blue-600"
                           : "border-transparent font-medium text-slate-500 hover:text-slate-900"
@@ -261,5 +274,187 @@ export function Navbar() {
         </div>
       </nav>
     </header>
+
+    {isHostView && user && (
+      <nav
+        aria-label="Mobile host navigation"
+        className="order-last z-40 w-full shrink-0 md:hidden"
+      >
+        <div className="flex h-16 w-full items-center justify-around border-t border-slate-200/90 bg-white px-4 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+          {isLobbyDetail ? (
+            <>
+              <Link
+                href={`${pathname}?tab=details`}
+                className={`flex min-w-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                  !isTeamsTab
+                    ? "text-blue-600"
+                    : "text-slate-400 hover:text-slate-700"
+                }`}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" x2="8" y1="13" y2="13" />
+                  <line x1="16" x2="8" y1="17" y2="17" />
+                </svg>
+                <span>Details</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent(
+                      isTeamsTab ? "open-add-team" : "open-edit-lobby"
+                    )
+                  )
+                }
+                aria-label={isTeamsTab ? "Add team" : "Edit lobby details"}
+                className="-mt-7 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/35 ring-4 ring-white transition-transform active:scale-95"
+              >
+                {isTeamsTab ? (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-6 w-6"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
+                  </svg>
+                ) : (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-5 w-5"
+                  >
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                )}
+              </button>
+
+              <Link
+                href={`${pathname}?tab=teams`}
+                className={`flex min-w-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                  isTeamsTab
+                    ? "text-blue-600"
+                    : "text-slate-400 hover:text-slate-700"
+                }`}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <span>Teams</span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/lobby"
+                className={`flex min-w-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                  pathname === "/lobby"
+                    ? "text-blue-600"
+                    : "text-slate-400 hover:text-slate-700"
+                }`}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                >
+                  <rect width="7" height="7" x="3" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="3" rx="1" />
+                  <rect width="7" height="7" x="14" y="14" rx="1" />
+                  <rect width="7" height="7" x="3" y="14" rx="1" />
+                </svg>
+                <span>Lobbies</span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={handleMobileCreateLobby}
+                aria-label="Create new lobby"
+                className="-mt-7 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-blue-600 text-white shadow-lg shadow-blue-600/35 ring-4 ring-white transition-transform active:scale-95"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-6 w-6"
+                >
+                  <path d="M5 12h14" />
+                  <path d="M12 5v14" />
+                </svg>
+              </button>
+
+              <Link
+                href="/profile"
+                className={`flex min-w-16 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+                  pathname === "/profile"
+                    ? "text-blue-600"
+                    : "text-slate-400 hover:text-slate-700"
+                }`}
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="h-5 w-5"
+                >
+                  <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+                <span>Profile</span>
+              </Link>
+            </>
+          )}
+        </div>
+      </nav>
+    )}
+    </>
   );
 }

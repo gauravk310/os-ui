@@ -26,11 +26,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex h-dvh flex-col overflow-hidden md:h-auto md:min-h-dvh md:overflow-visible">
         <Suspense fallback={null}>
           <Navbar />
         </Suspense>
-        {children}
+        <div className="flex flex-1 flex-col overflow-y-auto md:overflow-visible">
+          {children}
+        </div>
       </body>
     </html>
   );
